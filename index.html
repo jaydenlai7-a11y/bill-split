@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bill Splitter</title>
+<meta name="claude:search" content="A bill splitter and tip calculator. Add people, list the receipt items, tap who shared each item, apply item or whole-bill discounts, enter tax or just the receipt total, and pick a tip or a final amount to pay. A Summary tab lists each person's items, combined tax and tip, and amount owed to screenshot and send. Shows tax, tip and combined percentages and what each person owes whoever paid. Looks like a clean mobile calculator.">
+<style>
+:root{--bg:#eef2f5;--card:#fff;--ink:#14212b;--mute:#5d6d7a;--line:#d5dde3;--acc:#0b7a75;--acc-ink:#fff;--soft:#dff1ef;--warn:#b3261e;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10181e;--card:#18232b;--ink:#e8eef2;--mute:#93a4b0;--line:#2b3a45;--acc:#3fc7bd;--acc-ink:#06201e;--soft:#16373a;--warn:#ff8a80}}
+:root[data-theme="dark"]{--bg:#10181e;--card:#18232b;--ink:#e8eef2;--mute:#93a4b0;--line:#2b3a45;--acc:#3fc7bd;--acc-ink:#06201e;--soft:#16373a;--warn:#ff8a80}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:640px;margin:0 auto;padding:16px 14px 48px}
+h1{font-size:1.5rem;margin:8px 0 14px}
+h2{font-size:1.05rem;margin:0 0 10px}
+section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+input,select,button{font:inherit;color:var(--ink)}
+input,select{background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:9px 10px;min-width:0}
+input:focus,select:focus,button:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+button{cursor:pointer;background:transparent;border:1px solid var(--line);border-radius:9px;padding:9px 12px}
+.row{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+.row>input[type=text]{flex:1}
+.x{padding:6px 10px;color:var(--mute)}
+.add{width:100%;border-style:dashed;color:var(--acc);font-weight:600}
+.primary{background:var(--acc);color:var(--acc-ink);border-color:var(--acc)}
+.item{border:1px solid var(--line);border-radius:11px;padding:10px;margin-bottom:10px}
+.item .row:last-child{margin-bottom:0}
+.price{width:96px}.disc{width:84px}
+.lbl{font-size:.85rem;color:var(--mute)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{padding:6px 11px;border-radius:99px;font-size:.9rem}
+.chip.on{background:var(--acc);color:var(--acc-ink);border-color:var(--acc)}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.field{display:flex;flex-direction:column;gap:4px;min-width:0}
+.pair{display:flex;gap:6px;min-width:0}.pair input{flex:1}.pair select{flex:0 0 auto;max-width:50%}
+.tips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.tip{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left}
+.tip b{font-size:1rem}.tip span{font-size:.85rem;color:var(--mute)}
+.tip.on{background:var(--soft);border-color:var(--acc)}
+.tip.on b{color:var(--acc)}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
+.stat{background:var(--bg);border-radius:10px;padding:8px;text-align:center}
+.stat b{display:block;font-size:1.15rem}.stat span{font-size:.8rem;color:var(--mute)}
+.line{display:flex;justify-content:space-between;padding:3px 0}
+.line.big{font-weight:700;border-top:1px solid var(--line);margin-top:6px;padding-top:8px;font-size:1.1rem}
+.person{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px;border:1px solid var(--line);border-radius:12px;margin-bottom:8px}
+.person.payer{background:var(--soft);border-color:var(--acc)}
+.person .amt{font-size:1.6rem;font-weight:700;color:var(--acc)}
+.person small{color:var(--mute);display:block}
+.person .nm{font-weight:600}
+.note{font-size:.85rem;color:var(--mute);margin:8px 0 0}
+.tabs{display:flex;gap:4px;background:var(--line);border-radius:12px;padding:4px;margin-bottom:12px}
+.tabs button{flex:1;border:0;border-radius:9px;padding:9px;font-weight:600;color:var(--mute)}
+.tabs button.on{background:var(--card);color:var(--ink)}
+#sum{display:none;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 16px;margin-bottom:12px}
+main[data-view="sum"]>section{display:none}
+main[data-view="sum"]>#sum{display:block}
+#sTitle{width:100%;border:0;background:transparent;font-size:1.4rem;font-weight:700;text-align:center;padding:4px 0}
+#sum h3{font-size:.95rem;margin:16px 0 6px;padding-bottom:4px;border-bottom:1px solid var(--line)}
+.rhead{display:flex;justify-content:space-between;color:var(--mute);font-size:.9rem;margin-top:2px}
+.sline{display:flex;justify-content:space-between;gap:10px;padding:4px 0}
+.sline b{font-weight:600}
+.sline small,.sperson small{display:block;color:var(--mute);font-size:.82rem}
+.sline em{font-style:normal;color:var(--mute);font-size:.9rem;margin-left:4px}
+.sline.tot{font-weight:700;font-size:1.15rem;border-top:1px solid var(--line);margin-top:6px;padding-top:8px}
+.sline.tot b{font-weight:700}
+.sperson{padding:10px 12px;border:1px solid var(--line);border-radius:11px;margin-bottom:10px}
+.shead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:4px;padding-bottom:6px;border-bottom:1px solid var(--line)}
+.sperson.pay{background:var(--soft);border-color:var(--acc)}
+.sperson .amt{font-size:1.4rem;font-weight:700;color:var(--acc)}
+</style>
+</head>
+<body>
+<main>
+<h1>Bill Splitter</h1>
+<div class="tabs" role="tablist"><button class="on" data-tab="calc" role="tab" aria-selected="true">Calculator</button><button data-tab="sum" role="tab" aria-selected="false">Summary</button></div>
+<div id="sum"><input id="sTitle" type="text" value="Bill split" aria-label="Summary title"><div id="sumBody"></div></div>
+
+<section>
+<h2>People</h2>
+<div id="people"></div>
+<button class="add" id="addPerson">+ Add person</button>
+<div class="field" style="margin-top:12px"><label class="lbl" for="payer">Who paid the bill?</label><select id="payer"></select></div>
+</section>
+
+<section>
+<h2>Items</h2>
+<div id="items"></div>
+<button class="add" id="addItem">+ Add item</button>
+<p class="note">Tap names to choose who shared each item. Shared items split evenly.</p>
+</section>
+
+<section>
+<h2>Discount and tax</h2>
+<div class="grid2">
+<div class="field"><label class="lbl" for="bdv">Whole-bill discount</label>
+<div class="pair"><input id="bdv" type="number" inputmode="decimal" min="0" step="any" placeholder="0"><select id="bdt"><option>$</option><option>%</option></select></div></div>
+<div class="field"><label class="lbl" for="taxv">Tax</label>
+<div class="pair"><input id="taxv" type="number" inputmode="decimal" min="0" step="any" placeholder="0"><select id="taxt"><option value="$">$ tax</option><option value="%">% rate</option><option value="T">Bill total</option></select></div></div>
+</div>
+<p class="note">Use “$ tax” for the tax amount, “% rate” for a tax rate, or “Bill total” if the receipt only shows a total with tax included (before tip).</p>
+</section>
+
+<section>
+<h2>Tip <span class="lbl" style="font-weight:400">(on the subtotal before tax)</span></h2>
+<div class="tips" id="tips">
+<button class="tip" data-tip="15"></button>
+<button class="tip" data-tip="18"></button>
+<button class="tip" data-tip="20"></button>
+<button class="tip" data-tip="up"></button>
+</div>
+<div class="row" style="margin-top:10px"><label class="lbl" for="custom">Custom tip %</label><input id="custom" type="number" inputmode="decimal" min="0" step="any" placeholder="e.g. 22" style="width:110px"><span id="customAmt" class="lbl"></span></div>
+<div class="row" style="flex-wrap:wrap"><label class="lbl" for="final">Or the final total you want to pay</label><input id="final" type="number" inputmode="decimal" min="0" step="any" placeholder="e.g. 60" style="width:110px"></div>
+<p class="note" id="finalNote"></p>
+</section>
+
+<section>
+<h2>Bill summary</h2>
+<div id="summary"></div>
+<div class="stats" id="stats"></div>
+</section>
+
+<section>
+<h2>Who owes what</h2>
+<div id="results"></div>
+</section>
+</main>
+
+<script>
+(function(){
+var $=function(id){return document.getElementById(id)};
+var uid=1;
+var S={people:[],items:[],payer:null,bd:{v:'',t:'$'},tax:{v:'',t:'$'},tip:'15',custom:''};
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function num(v){var n=parseFloat(v);return isFinite(n)&&n>0?n:0}
+function $f(n){return '$'+n.toFixed(2)}
+function pc(n){return (Math.round(n*10)/10).toString()+'%'}
+function pname(p,i){return p.name.trim()||('Person '+(i+1))}
+function addPerson(){
+  var n=S.people.length,id=uid++;
+  S.items.forEach(function(it){if(it.who.length===n)it.who.push(id)});
+  S.people.push({id:id,name:''});
+  if(!S.payer)S.payer=id;
+}
+function removePerson(id){
+  if(S.people.length<3)return;
+  S.people=S.people.filter(function(p){return p.id!==id});
+  S.items.forEach(function(it){
+    it.who=it.who.filter(function(w){return w!==id});
+    if(!it.who.length)it.who=S.people.map(function(p){return p.id});
+  });
+  if(S.payer===id)S.payer=S.people[0].id;
+}
+function addItem(){S.items.push({id:uid++,name:'',price:'',disc:'',dt:'$',who:S.people.map(function(p){return p.id})})}
+
+function renderPeople(){
+  $('people').innerHTML=S.people.map(function(p,i){
+    return '<div class="row" data-p="'+p.id+'"><input type="text" placeholder="Person '+(i+1)+'" value="'+esc(p.name)+'" aria-label="Name of person '+(i+1)+'"><button class="x" data-rm aria-label="Remove person">✕</button></div>';
+  }).join('');
+  renderPayer();
+}
+function renderPayer(){
+  $('payer').innerHTML=S.people.map(function(p,i){
+    return '<option value="'+p.id+'"'+(p.id===S.payer?' selected':'')+'>'+esc(pname(p,i))+'</option>';
+  }).join('');
+}
+function renderItems(){
+  $('items').innerHTML=S.items.map(function(it,i){
+    var chips=S.people.map(function(p,j){
+      return '<button class="chip'+(it.who.indexOf(p.id)>-1?' on':'')+'" data-w="'+p.id+'">'+esc(pname(p,j))+'</button>';
+    }).join('');
+    return '<div class="item" data-i="'+it.id+'">'+
+      '<div class="row"><input type="text" data-f="name" placeholder="Item '+(i+1)+'" value="'+esc(it.name)+'" aria-label="Item name"><input class="price" data-f="price" type="number" inputmode="decimal" min="0" step="any" placeholder="$0.00" value="'+esc(it.price)+'" aria-label="Item price"><button class="x" data-rmi aria-label="Remove item">✕</button></div>'+
+      '<div class="row"><span class="lbl">Discount</span><input class="disc" data-f="disc" type="number" inputmode="decimal" min="0" step="any" placeholder="0" value="'+esc(it.disc)+'" aria-label="Item discount"><select data-f="dt" aria-label="Discount type"><option'+(it.dt==='$'?' selected':'')+'>$</option><option'+(it.dt==='%'?' selected':'')+'>%</option></select></div>'+
+      '<div class="chips">'+chips+'</div></div>';
+  }).join('');
+}
+
+function calc(){
+  var P=S.people,n=P.length,share={};
+  P.forEach(function(p){share[p.id]=0});
+  var sub=0;
+  S.items.forEach(function(it){
+    var price=num(it.price),d=num(it.disc);
+    it._net=it.dt==='%'?price*(1-Math.min(d,100)/100):Math.max(0,price-d);
+    sub+=it._net;
+  });
+  var bv=num(S.bd.v),bd=S.bd.t==='%'?sub*Math.min(bv,100)/100:Math.min(bv,sub);
+  var after=sub-bd,f=sub>0?after/sub:0;
+  S.items.forEach(function(it){
+    it.who.forEach(function(id){if(id in share)share[id]+=it._net*f/it.who.length});
+  });
+  var tv=num(S.tax.v),tax=S.tax.t==='%'?after*tv/100:S.tax.t==='T'?Math.max(0,tv-after):tv;
+  var o15=after*.15,up=Math.ceil(after+tax+o15-1e-9)-after-tax;
+  var opts={'15':o15,'18':after*.18,'20':after*.20,'up':up};
+  var cu=after*num(S.custom)/100;
+  var fin=num(S.final),finTip=Math.max(0,fin-after-tax);
+  var tip=S.tip==='final'?finTip:S.tip==='custom'?cu:opts[S.tip];
+  $('finalNote').textContent=S.tip==='final'?(fin<after+tax?'That total is less than the bill plus tax, so the tip is $0.00.':'Tip needed: '+$f(finTip)+' ('+pc(after>0?finTip/after*100:0)+' of the pre-tax subtotal)'):'';
+  var tipPct=after>0?tip/after*100:0;
+  document.querySelectorAll('.tip').forEach(function(b){
+    var k=b.dataset.tip,a=opts[k];
+    var label=k==='up'?'15% rounded up':k+'%';
+    b.innerHTML='<b>'+label+'</b><span>'+$f(a)+(k==='up'?(after>0?' ('+pc(a/after*100)+')':'')+' · total '+$f(after+tax+a):'')+'</span>';
+    b.classList.toggle('on',S.tip===k);
+  });
+  $('customAmt').textContent=num(S.custom)?$f(cu):'';
+  var total=after+tax+tip;
+  var taxPct=after>0?tax/after*100:0;
+  var rows='<div class="line"><span>Subtotal</span><span>'+$f(sub)+'</span></div>';
+  if(bd>0)rows+='<div class="line"><span>Bill discount</span><span>−'+$f(bd)+'</span></div><div class="line"><span>After discounts</span><span>'+$f(after)+'</span></div>';
+  rows+='<div class="line"><span>Tax</span><span>'+$f(tax)+'</span></div><div class="line"><span>Tip</span><span>'+$f(tip)+'</span></div><div class="line big"><span>Total</span><span>'+$f(total)+'</span></div>';
+  $('summary').innerHTML=rows;
+  $('stats').innerHTML='<div class="stat"><b>'+pc(taxPct)+'</b><span>Tax</span></div><div class="stat"><b>'+pc(tipPct)+'</b><span>Tip</span></div><div class="stat"><b>'+pc(taxPct+tipPct)+'</b><span>Tax + tip</span></div>';
+
+  var cents={},sumC=0,extra=tax+tip;
+  P.forEach(function(p){
+    var t=share[p.id]+(after>0?extra*share[p.id]/after:extra/n);
+    cents[p.id]=Math.round(t*100);sumC+=cents[p.id];
+  });
+  cents[S.payer]+=Math.round(total*100)-sumC;
+  var owed=0;
+  $('results').innerHTML=P.map(function(p,i){
+    var s=share[p.id],tx=after>0?tax*s/after:tax/n,tp=after>0?tip*s/after:tip/n;
+    var detail=$f(s)+' items + '+$f(tx)+' tax + '+$f(tp)+' tip';
+    if(p.id===S.payer)return '<div class="person payer"><div><span class="nm">'+esc(pname(p,i))+'</span><small>Paid the bill · own share</small><small>'+detail+'</small></div><div class="amt">'+$f(cents[p.id]/100)+'</div></div>';
+    owed+=cents[p.id];
+    var pi=S.people.filter(function(q){return q.id===S.payer})[0];
+    return '<div class="person"><div><span class="nm">'+esc(pname(p,i))+'</span><small>owes '+esc(pname(pi,P.indexOf(pi)))+'</small><small>'+detail+'</small></div><div class="amt">'+$f(cents[p.id]/100)+'</div></div>';
+  }).join('')+'<p class="note">Others pay back '+$f(owed/100)+' of the '+$f(total)+' total.</p>';
+  renderSummary({P:P,share:share,cents:cents,sub:sub,bd:bd,after:after,tax:tax,tip:tip,taxPct:taxPct,tipPct:tipPct,total:total,owed:owed});
+}
+
+$('people').addEventListener('input',function(e){
+  var id=+e.target.closest('[data-p]').dataset.p;
+  S.people.filter(function(p){return p.id===id})[0].name=e.target.value;
+  renderPayer();
+  S.items.forEach(function(it){});
+  document.querySelectorAll('#items .chips').forEach(function(c,k){
+    var it=S.items[k];
+    c.innerHTML=S.people.map(function(p,j){return '<button class="chip'+(it.who.indexOf(p.id)>-1?' on':'')+'" data-w="'+p.id+'">'+esc(pname(p,j))+'</button>'}).join('');
+  });
+  calc();
+});
+$('people').addEventListener('click',function(e){
+  if(e.target.closest('[data-rm]')){removePerson(+e.target.closest('[data-p]').dataset.p);renderPeople();renderItems();calc()}
+});
+$('addPerson').onclick=function(){addPerson();renderPeople();renderItems();calc()};
+$('addItem').onclick=function(){addItem();renderItems();calc()};
+document.querySelector('.tabs').addEventListener('click',function(e){
+  var b=e.target.closest('[data-tab]');if(!b)return;
+  document.querySelector('main').dataset.view=b.dataset.tab;
+  document.querySelectorAll('.tabs button').forEach(function(x){x.classList.toggle('on',x===b);x.setAttribute('aria-selected',x===b?'true':'false')});
+  window.scrollTo(0,0);
+});
+function renderSummary(r){
+  var P=r.P;
+  function idx(id){for(var i=0;i<P.length;i++)if(P[i].id===id)return i;return 0}
+  function nm(id){return esc(pname(P[idx(id)],idx(id)))}
+  function iname(it){return esc(it.name.trim()||('Item '+(S.items.indexOf(it)+1)))}
+  var payName=nm(S.payer);
+  var f=r.sub>0?r.after/r.sub:0;
+  var rows='<div class="sline"><span>Subtotal</span><b>'+$f(r.sub)+'</b></div>';
+  if(r.bd>0)rows+='<div class="sline"><span>Bill discount</span><b>−'+$f(r.bd)+'</b></div>';
+  rows+='<div class="sline"><span>Tax + tip <em>'+pc(r.taxPct+r.tipPct)+'</em></span><b>'+$f(r.tax+r.tip)+'</b></div>'+
+    '<div class="sline tot"><span>Total</span><b>'+$f(r.total)+'</b></div>';
+  var ppl=P.map(function(p,i){
+    var s=r.share[p.id],tx=r.after>0?r.tax*s/r.after:r.tax/P.length,tp=r.after>0?r.tip*s/r.after:r.tip/P.length;
+    var pre=0,lines='';
+    S.items.forEach(function(it){
+      if(it.who.indexOf(p.id)<0||it._net<=0)return;
+      var amt=it._net/it.who.length;pre+=amt;
+      lines+='<div class="sline"><span>'+iname(it)+'</span><span>'+$f(amt)+'</span></div>';
+    });
+    if(r.bd>0)lines+='<div class="sline"><span>Bill discount</span><span>−'+$f(pre*(1-f))+'</span></div>';
+    lines+='<div class="sline"><span>Tax + tip <em>'+pc(r.taxPct+r.tipPct)+'</em></span><span>'+$f(tx+tp)+'</span></div>';
+    var isP=p.id===S.payer;
+    return '<div class="sperson'+(isP?' pay':'')+'"><div class="shead"><div><b>'+esc(pname(p,i))+'</b><small>'+(isP?'Paid the bill · own share':'owes '+payName)+'</small></div><div class="amt">'+$f(r.cents[p.id]/100)+'</div></div>'+lines+'</div>';
+  }).join('');
+  $('sumBody').innerHTML='<div class="rhead"><span>'+new Date().toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'})+'</span><span>Paid by '+payName+'</span></div>'+
+    '<h3>What each person owes</h3>'+ppl+'<h3>Whole bill</h3>'+rows+
+    '<p class="note">Everyone else pays '+payName+' '+$f(r.owed/100)+' in total.</p>';
+}
+$('payer').onchange=function(e){S.payer=+e.target.value;calc()};
+$('items').addEventListener('input',function(e){
+  var row=e.target.closest('[data-i]');if(!row||!e.target.dataset.f)return;
+  var it=S.items.filter(function(x){return x.id===+row.dataset.i})[0];
+  it[e.target.dataset.f]=e.target.value;calc();
+});
+$('items').addEventListener('click',function(e){
+  var row=e.target.closest('[data-i]');if(!row)return;
+  var it=S.items.filter(function(x){return x.id===+row.dataset.i})[0];
+  var w=e.target.closest('[data-w]');
+  if(w){
+    var id=+w.dataset.w,k=it.who.indexOf(id);
+    if(k>-1){if(it.who.length>1)it.who.splice(k,1)}else it.who.push(id);
+    renderItems();calc();return;
+  }
+  if(e.target.closest('[data-rmi]')){S.items=S.items.filter(function(x){return x!==it});renderItems();calc()}
+});
+$('bdv').oninput=function(e){S.bd.v=e.target.value;calc()};
+$('bdt').onchange=function(e){S.bd.t=e.target.value;calc()};
+$('taxv').oninput=function(e){S.tax.v=e.target.value;calc()};
+$('taxt').onchange=function(e){S.tax.t=e.target.value;calc()};
+$('tips').addEventListener('click',function(e){
+  var b=e.target.closest('[data-tip]');if(b){S.tip=b.dataset.tip;calc()}
+});
+$('custom').oninput=function(e){S.custom=e.target.value;S.tip=e.target.value?'custom':'15';calc()};
+$('final').oninput=function(e){S.final=e.target.value;S.tip=e.target.value?'final':'15';calc()};
+
+addPerson();addPerson();addPerson();
+addItem();addItem();addItem();
+renderPeople();renderItems();calc();
+})();
+</script>
+</body>
+</html>
